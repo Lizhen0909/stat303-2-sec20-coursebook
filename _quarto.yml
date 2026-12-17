@@ -1,0 +1,60 @@
+project:
+  type: book
+  output-dir: docs
+  resources:
+    - .nojekyll
+
+book:
+  title: "Data Science II with Python"
+  subtitle: "STAT 303-2-Sec20"
+  author: "Lizhen Shi"
+  site-url: "https://lizhen0909.github.io/stat303-2-sec20-coursebook/"
+  repo-url: "https://github.com/Lizhen0909/stat303-2-sec20-coursebook"
+
+  sidebar:
+    search: true
+    logo: "NU_Stat_logo.png"
+    logo-href: "https://statistics.northwestern.edu/"
+
+  chapters:
+    - index.qmd
+    - part: "Linear Regression"
+      chapters:
+        - Lec1_SimpleLinearRegression.ipynb
+        - Lec2_MultipleLinearRegression.ipynb
+        - Lec3_VariableTransformations_and_Interactions.ipynb
+        - polynominal_features.ipynb
+        - potential_issue_3.ipynb
+        - Lec5_Potential_issues.ipynb
+    - part: "Logistic Regression"
+      chapters:
+        - logistic_regression_introduction.ipynb
+        - logistic_regression_metrics.ipynb
+        - Logistic_feature_engineering.ipynb
+    - part: "Regularization and Model Selection"
+      chapters:
+        - Regularization.ipynb
+        - cross_validation.ipynb
+        - cross_validation_gridsearch.ipynb
+        - cross_validation_regularization.ipynb
+        - Feature Selection.ipynb
+  appendices:
+    - pipeline.ipynb
+    # Released one at a time as the course proceeds. To release an assignment,
+    # uncomment its line. A chapter that links to an unreleased assignment makes
+    # Quarto copy that notebook into docs/ as a download, so check docs/ for
+    # "Assignment_*" after each rebuild.
+    # - Assignment_1.ipynb
+    # - Assignment_2.ipynb
+    # - Assignment_3.ipynb
+    # - Assignment_4.ipynb
+    # - Assignment_5.ipynb
+    - Datasets.ipynb
+
+format:
+  html:
+    theme: cosmo
+
+# Preserve saved notebook outputs; rebuilding the site does not re-run code.
+execute:
+  enabled: false

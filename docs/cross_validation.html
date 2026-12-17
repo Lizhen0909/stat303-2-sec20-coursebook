@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>11&nbsp; Cross-Validation Fundamentals – Data Science II with Python</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous"></script><script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./cross_validation_gridsearch.html" rel="next">
+<link href="./Regularization.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-d3f7f8e73c8d287b30bcf59c2b563615.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="https://cdn.jsdelivr.net/npm/requirejs@2.3.6/require.min.js" integrity="sha384-c9c+LnTbwQ3aujuU7ULEPVvgLs+Fn6fJUvIGTsuu1ZcCf11fiEubah0ttpca4ntM sha384-6V1/AdqZRWk1KAlWbKBlGhN7VG4iE/yAZcO6NZPMF8od0vukrvr0tg4qY6NSrItx" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./Regularization.html">Regularization and Model Selection</a></li><li class="breadcrumb-item"><a href="./cross_validation.html"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Cross-Validation Fundamentals</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header sidebar-header-stacked">
+      <a href="https://statistics.northwestern.edu/" class="sidebar-logo-link">
+      <img src="./NU_Stat_logo.png" alt="" class="sidebar-logo light-content py-0 d-lg-inline d-none">
+      <img src="./NU_Stat_logo.png" alt="" class="sidebar-logo dark-content py-0 d-lg-inline d-none">
+      </a>
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Data Science II with Python</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/Lizhen0909/stat303-2-sec20-coursebook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Linear Regression</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./Lec1_SimpleLinearRegression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Simple Linear Regression</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./Lec2_MultipleLinearRegression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Multiple Linear Regression</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./Lec3_VariableTransformations_and_Interactions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Extending LR: Interactions and Qualitative Features</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./polynominal_features.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Extending LR: Feature Transformations</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./potential_issue_3.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Beyond Fit (implementation)</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./Lec5_Potential_issues.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Beyond Fit (statistical theory)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Logistic Regression</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./logistic_regression_introduction.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Introduction to Logistic Regression</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./logistic_regression_metrics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Logistic Regression Evaluation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./Logistic_feature_engineering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Logistic Regression: Feature Engineering</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Regularization and Model Selection</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./Regularization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Regularization</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./cross_validation.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Cross-Validation Fundamentals</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./cross_validation_gridsearch.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Automated Hyperparameter Tuning</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./cross_validation_regularization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Cross-Validation for Regularization: RidgeCV, LassoCV, and ElasticNetCV</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./Feature Selection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Feature Selection</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Appendices</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./pipeline.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">Sklearn Pipeline: A Step-by-Step Guide</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./Datasets.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">B</span>&nbsp; <span class="chapter-title">Datasets, assignment and project files</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#review-train-test-split-and-its-limitations" id="toc-review-train-test-split-and-its-limitations" class="nav-link active" data-scroll-target="#review-train-test-split-and-its-limitations"><span class="header-section-number">11.1</span> Review: Train-Test Split and Its Limitations</a>
+  <ul>
+  <li><a href="#train-test-split-recap" id="toc-train-test-split-recap" class="nav-link" data-scroll-target="#train-test-split-recap"><span class="header-section-number">11.1.1</span> Train-Test Split Recap</a></li>
+  <li><a href="#limitations-of-train-test-split" id="toc-limitations-of-train-test-split" class="nav-link" data-scroll-target="#limitations-of-train-test-split"><span class="header-section-number">11.1.2</span> Limitations of Train-Test Split</a></li>
+  </ul></li>
+  <li><a href="#cross-validation-key-concepts" id="toc-cross-validation-key-concepts" class="nav-link" data-scroll-target="#cross-validation-key-concepts"><span class="header-section-number">11.2</span> Cross-Validation: Key Concepts</a>
+  <ul>
+  <li><a href="#steps-for-k-fold-cross-validation" id="toc-steps-for-k-fold-cross-validation" class="nav-link" data-scroll-target="#steps-for-k-fold-cross-validation"><span class="header-section-number">11.2.1</span> Steps for K-fold cross-validation</a></li>
+  </ul></li>
+  <li><a href="#cross-validation-in-scikit-learn" id="toc-cross-validation-in-scikit-learn" class="nav-link" data-scroll-target="#cross-validation-in-scikit-learn"><span class="header-section-number">11.3</span> Cross-Validation in Scikit-Learn</a>
+  <ul>
+  <li><a href="#cross_val_score" id="toc-cross_val_score" class="nav-link" data-scroll-target="#cross_val_score"><span class="header-section-number">11.3.1</span> <code>cross_val_score</code></a>
+  <ul class="collapse">
+  <li><a href="#default-k-fold-cross-validation-settings" id="toc-default-k-fold-cross-validation-settings" class="nav-link" data-scroll-target="#default-k-fold-cross-validation-settings"><span class="header-section-number">11.3.1.1</span> Default k-fold cross-validation Settings</a></li>
+  <li><a href="#how-to-modify-the-behavior" id="toc-how-to-modify-the-behavior" class="nav-link" data-scroll-target="#how-to-modify-the-behavior"><span class="header-section-number">11.3.1.2</span> How to Modify the Behavior</a></li>
+  <li><a href="#changing-the-scoring-metric-in-cross_val_score" id="toc-changing-the-scoring-metric-in-cross_val_score" class="nav-link" data-scroll-target="#changing-the-scoring-metric-in-cross_val_score"><span class="header-section-number">11.3.1.3</span> Changing the Scoring Metric in <code>cross_val_score</code></a></li>
+  </ul></li>
+  <li><a href="#cross_validate-in-scikit-learn" id="toc-cross_validate-in-scikit-learn" class="nav-link" data-scroll-target="#cross_validate-in-scikit-learn"><span class="header-section-number">11.3.2</span> <code>cross_validate</code> in Scikit-Learn</a></li>
+  <li><a href="#cross_val_predict-in-sklearn" id="toc-cross_val_predict-in-sklearn" class="nav-link" data-scroll-target="#cross_val_predict-in-sklearn"><span class="header-section-number">11.3.3</span> <code>cross_val_predict</code> in sklearn</a>
+  <ul class="collapse">
+  <li><a href="#process" id="toc-process" class="nav-link" data-scroll-target="#process"><span class="header-section-number">11.3.3.1</span> <strong>Process:</strong></a></li>
+  </ul></li>
+  <li><a href="#key-differences-between-cross_val_score-cross_validate-and-cross_val_predict" id="toc-key-differences-between-cross_val_score-cross_validate-and-cross_val_predict" class="nav-link" data-scroll-target="#key-differences-between-cross_val_score-cross_validate-and-cross_val_predict"><span class="header-section-number">11.3.4</span> Key Differences Between <code>cross_val_score</code>, <code>cross_validate</code>, and <code>cross_val_predict</code></a></li>
+  <li><a href="#advantages-and-disadvantages-of-cross-validation" id="toc-advantages-and-disadvantages-of-cross-validation" class="nav-link" data-scroll-target="#advantages-and-disadvantages-of-cross-validation"><span class="header-section-number">11.3.5</span> Advantages and Disadvantages of Cross-Validation</a>
+  <ul class="collapse">
+  <li><a href="#advantages" id="toc-advantages" class="nav-link" data-scroll-target="#advantages"><span class="header-section-number">11.3.5.1</span> Advantages:</a></li>
+  <li><a href="#disadvantages-compared-to-train-test-split" id="toc-disadvantages-compared-to-train-test-split" class="nav-link" data-scroll-target="#disadvantages-compared-to-train-test-split"><span class="header-section-number">11.3.5.2</span> Disadvantages Compared to Train-Test Split:</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#applications-of-cross-validation" id="toc-applications-of-cross-validation" class="nav-link" data-scroll-target="#applications-of-cross-validation"><span class="header-section-number">11.4</span> Applications of Cross-Validation</a>
+  <ul>
+  <li><a href="#example-finding-the-optimal-degree-in-polynomial-regression" id="toc-example-finding-the-optimal-degree-in-polynomial-regression" class="nav-link" data-scroll-target="#example-finding-the-optimal-degree-in-polynomial-regression"><span class="header-section-number">11.4.1</span> Example: Finding the Optimal Degree in Polynomial Regression</a>
+  <ul class="collapse">
+  <li><a href="#background-polynomial-regression" id="toc-background-polynomial-regression" class="nav-link" data-scroll-target="#background-polynomial-regression"><span class="header-section-number">11.4.1.1</span> Background: Polynomial Regression</a></li>
+  <li><a href="#finding-the-optimal-degree-with-cross_val_score" id="toc-finding-the-optimal-degree-with-cross_val_score" class="nav-link" data-scroll-target="#finding-the-optimal-degree-with-cross_val_score"><span class="header-section-number">11.4.1.2</span> Finding the Optimal Degree with <strong>cross_val_score</strong></a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">11.5</span> Summary</a>
+  <ul>
+  <li><a href="#key-takeaways" id="toc-key-takeaways" class="nav-link" data-scroll-target="#key-takeaways"><span class="header-section-number">11.5.1</span> Key Takeaways:</a></li>
+  <li><a href="#best-practices" id="toc-best-practices" class="nav-link" data-scroll-target="#best-practices"><span class="header-section-number">11.5.2</span> Best Practices</a></li>
+  <li><a href="#whats-next" id="toc-whats-next" class="nav-link" data-scroll-target="#whats-next"><span class="header-section-number">11.5.3</span> What’s Next</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./Regularization.html">Regularization and Model Selection</a></li><li class="breadcrumb-item"><a href="./cross_validation.html"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Cross-Validation Fundamentals</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Cross-Validation Fundamentals</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div id="cell-1" class="cell" data-execution_count="1">
+<div class="cell-output cell-output-display" data-execution_count="1">
+<img src="./Datasets/cross_validation.jpg" width="500" height="400">
+</div>
+</div>
+<section id="review-train-test-split-and-its-limitations" class="level2" data-number="11.1">
+<h2 data-number="11.1" class="anchored" data-anchor-id="review-train-test-split-and-its-limitations"><span class="header-section-number">11.1</span> Review: Train-Test Split and Its Limitations</h2>
+<section id="train-test-split-recap" class="level3" data-number="11.1.1">
+<h3 data-number="11.1.1" class="anchored" data-anchor-id="train-test-split-recap"><span class="header-section-number">11.1.1</span> Train-Test Split Recap</h3>
+<p>Throughout this course, we have used the train-test split approach to evaluate models:</p>
+<ul>
+<li>We split the dataset into training and testing sets.</li>
+<li>The training set is used to fit the model.</li>
+<li>The testing set is used to evaluate performance on unseen data.</li>
+</ul>
+<p>This approach provides a simple yet effective way to estimate out-of-sample performance. However, it has limitations:</p>
+</section>
+<section id="limitations-of-train-test-split" class="level3" data-number="11.1.2">
+<h3 data-number="11.1.2" class="anchored" data-anchor-id="limitations-of-train-test-split"><span class="header-section-number">11.1.2</span> Limitations of Train-Test Split</h3>
+<ul>
+<li><strong>High Variance</strong>: The model’s performance depends on which specific observations end up in the training and testing sets. A different split might lead to different results.</li>
+<li><strong>Data Efficiency</strong>: A portion of the dataset is reserved for testing, meaning the model is not trained on all available data, which can be problematic for small datasets.</li>
+<li><strong>Instability</strong>: A single split does not always provide a robust estimate of performance, especially when data is imbalanced or noisy.</li>
+</ul>
+<div id="cell-3" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> random</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> seaborn <span class="im">as</span> sns</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> statsmodels.api <span class="im">as</span> sm</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> train_test_split</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> LogisticRegression</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> roc_auc_score, f1_score, accuracy_score</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.datasets <span class="im">import</span> make_classification</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="op">%</span>matplotlib inline</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>plt.style.use(<span class="st">'ggplot'</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.pylab <span class="im">import</span> rcParams</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>rcParams[<span class="st">'figure.figsize'</span>] <span class="op">=</span> <span class="dv">5</span>, <span class="dv">4</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-4" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Generate synthetic dataset for binary classification</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>X, y <span class="op">=</span> make_classification(n_samples<span class="op">=</span><span class="dv">1000</span>, n_features<span class="op">=</span><span class="dv">10</span>, random_state<span class="op">=</span><span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Please execute the cell below multiple times. It will be evident that the accuracy score varies with each run due to different observations in both the training and test sets.</p>
+<div id="cell-6" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># use train/test split </span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>X_train_class, X_test_class, y_train_class, y_test_class <span class="op">=</span> train_test_split(X, y)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Define the model</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>logit_model <span class="op">=</span> LogisticRegression()</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>logit_model.fit(X_train_class, y_train_class)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>y_pred <span class="op">=</span> logit_model.predict(X_test_class)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(accuracy_score(y_test_class, y_pred))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>0.876</code></pre>
+</div>
+</div>
+</section>
+</section>
+<section id="cross-validation-key-concepts" class="level2" data-number="11.2">
+<h2 data-number="11.2" class="anchored" data-anchor-id="cross-validation-key-concepts"><span class="header-section-number">11.2</span> Cross-Validation: Key Concepts</h2>
+<p>To address the limitations of train-test split, we introduce cross-validation, which provides a more reliable estimate of model performance by using multiple train-test splits.</p>
+<section id="steps-for-k-fold-cross-validation" class="level3" data-number="11.2.1">
+<h3 data-number="11.2.1" class="anchored" data-anchor-id="steps-for-k-fold-cross-validation"><span class="header-section-number">11.2.1</span> Steps for K-fold cross-validation</h3>
+<ol type="1">
+<li>Split the dataset into K <strong>equal</strong> partitions (or “folds”).</li>
+<li>Use fold 1 as the <strong>testing set</strong> and the union of the other folds as the <strong>training set</strong>.</li>
+<li>Calculate <strong>testing accuracy</strong>.</li>
+<li>Repeat steps 2 and 3 K times, using a <strong>different fold</strong> as the testing set each time.</li>
+<li>Use the <strong>average testing accuracy</strong> as the estimate of out-of-sample accuracy.</li>
+</ol>
+<p>Diagram of <strong>5-fold cross-validation:</strong></p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://i0.wp.com/sqlrelease.com/wp-content/uploads/2021/07/K-fold-cross-validation-1.jpg?resize=1024%2C415&amp;ssl=1" class="img-fluid figure-img"></p>
+<figcaption>5-fold cross-validation</figcaption>
+</figure>
+</div>
+<div id="cell-9" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># simulate splitting a dataset of 25 observations into 5 folds</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> KFold</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>kf <span class="op">=</span> KFold(n_splits<span class="op">=</span><span class="dv">5</span>, shuffle<span class="op">=</span><span class="va">False</span>).split(<span class="bu">range</span>(<span class="dv">25</span>))</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co"># print the contents of each training and testing set</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">'</span><span class="sc">{}</span><span class="st"> </span><span class="sc">{:^61}</span><span class="st"> </span><span class="sc">{}</span><span class="st">'</span>.<span class="bu">format</span>(<span class="st">'Iteration'</span>, <span class="st">'Training set observations'</span>, <span class="st">'Testing set observations'</span>))</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> iteration, data <span class="kw">in</span> <span class="bu">enumerate</span>(kf, start<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">'</span><span class="sc">{:^9}</span><span class="st"> </span><span class="sc">{}</span><span class="st"> </span><span class="sc">{:^25}</span><span class="st">'</span>.<span class="bu">format</span>(iteration, data[<span class="dv">0</span>], <span class="bu">str</span>(data[<span class="dv">1</span>])))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Iteration                   Training set observations                   Testing set observations
+    1     [ 5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24]        [0 1 2 3 4]       
+    2     [ 0  1  2  3  4 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24]        [5 6 7 8 9]       
+    3     [ 0  1  2  3  4  5  6  7  8  9 15 16 17 18 19 20 21 22 23 24]     [10 11 12 13 14]     
+    4     [ 0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 20 21 22 23 24]     [15 16 17 18 19]     
+    5     [ 0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19]     [20 21 22 23 24]     </code></pre>
+</div>
+</div>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>The dataset consists of <strong>25 observations</strong> (indexed from 0 to 24).<br>
+</li>
+<li>We use <strong>5-fold cross-validation</strong>, meaning the process runs for <strong>5 iterations</strong> (one per fold).<br>
+</li>
+<li>In each iteration:
+<ul>
+<li>The dataset is split into a <strong>training set</strong> and a <strong>testing set</strong>.<br>
+</li>
+<li>Each observation is included in either the training set or the testing set, <strong>but never both simultaneously</strong>.<br>
+</li>
+</ul></li>
+<li>Over the entire cross-validation process:
+<ul>
+<li>Each observation appears in the <strong>testing set exactly once</strong>.<br>
+</li>
+<li>Each observation is included in the <strong>training set for (K-1) = 4 iterations</strong>.</li>
+</ul></li>
+</ul>
+<p>This ensures that every data point contributes to both model training and evaluation, improving the robustness of performance estimates.</p>
+</section>
+</section>
+<section id="cross-validation-in-scikit-learn" class="level2" data-number="11.3">
+<h2 data-number="11.3" class="anchored" data-anchor-id="cross-validation-in-scikit-learn"><span class="header-section-number">11.3</span> Cross-Validation in Scikit-Learn</h2>
+<section id="cross_val_score" class="level3" data-number="11.3.1">
+<h3 data-number="11.3.1" class="anchored" data-anchor-id="cross_val_score"><span class="header-section-number">11.3.1</span> <code>cross_val_score</code></h3>
+<p><code>cross_val_score</code> is a function in <strong>Scikit-Learn</strong> that simplifies <strong>k-fold cross-validation</strong> for model evaluation. It automates the process of splitting the dataset, training the model, and computing performance metrics across multiple folds.</p>
+<ul>
+<li>By default, it uses <strong>5-fold cross-validation</strong> (<code>cv=5</code>).</li>
+<li>For <strong>classification models</strong>, it evaluates performance using <strong>accuracy</strong> as the default scoring metric.</li>
+<li>For <strong>regression models</strong>, it uses <strong>R² (coefficient of determination)</strong> by default.</li>
+<li>The function returns an array of scores, one for each fold, providing a more reliable estimate of model performance than a single train-test split.</li>
+</ul>
+<p>Using <code>cross_val_score</code> ensures a more robust evaluation by reducing variance and making better use of available data.</p>
+<div id="cell-12" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> cross_val_score</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>scores <span class="op">=</span> cross_val_score(logit_model, X, y)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(scores)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[0.87  0.855 0.85  0.83  0.875]</code></pre>
+</div>
+</div>
+<p>Finally, we compute the <strong>mean performance score</strong> across all folds to obtain a robust evaluation.</p>
+<div id="cell-14" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># get the mean score</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>scores.mean()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="7">
+<pre><code>0.8560000000000001</code></pre>
+</div>
+</div>
+<p>By default, <code>cross_val_score</code> in <strong>Scikit-Learn</strong> performs <strong>k-fold cross-validation</strong> using the default cross-validator for the given estimator type.</p>
+<section id="default-k-fold-cross-validation-settings" class="level4" data-number="11.3.1.1">
+<h4 data-number="11.3.1.1" class="anchored" data-anchor-id="default-k-fold-cross-validation-settings"><span class="header-section-number">11.3.1.1</span> Default k-fold cross-validation Settings</h4>
+<p><code>cv=5</code> unless specified</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 22%">
+<col style="width: 42%">
+<col style="width: 14%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Model Type</th>
+<th>Default Cross-Validator</th>
+<th>Shuffling</th>
+<th>Stratification</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Classification</strong></td>
+<td><code>StratifiedKFold(n_splits=5)</code></td>
+<td>❌ No</td>
+<td>✅ Yes</td>
+</tr>
+<tr class="even">
+<td><strong>Regression</strong></td>
+<td><code>KFold(n_splits=5)</code></td>
+<td>❌ No</td>
+<td>❌ No</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="how-to-modify-the-behavior" class="level4" data-number="11.3.1.2">
+<h4 data-number="11.3.1.2" class="anchored" data-anchor-id="how-to-modify-the-behavior"><span class="header-section-number">11.3.1.2</span> How to Modify the Behavior</h4>
+<p>If you need shuffling or a different cross-validation strategy, specify a custom cross-validator.</p>
+<section id="enable-shuffling" class="level5" data-number="11.3.1.2.1">
+<h5 data-number="11.3.1.2.1" class="anchored" data-anchor-id="enable-shuffling"><span class="header-section-number">11.3.1.2.1</span> Enable Shuffling</h5>
+<div id="cell-17" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Turn on the shuffle</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>kf <span class="op">=</span> KFold(n_splits<span class="op">=</span><span class="dv">5</span>, shuffle<span class="op">=</span><span class="va">True</span>, random_state<span class="op">=</span><span class="dv">42</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>scores <span class="op">=</span> cross_val_score(logit_model, X, y, cv<span class="op">=</span>kf, scoring<span class="op">=</span><span class="st">'accuracy'</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>scores</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="8">
+<pre><code>array([0.83 , 0.875, 0.87 , 0.85 , 0.865])</code></pre>
+</div>
+</div>
+</section>
+<section id="stratified-splitting-for-classification" class="level5" data-number="11.3.1.2.2">
+<h5 data-number="11.3.1.2.2" class="anchored" data-anchor-id="stratified-splitting-for-classification"><span class="header-section-number">11.3.1.2.2</span> Stratified Splitting for Classification</h5>
+<p>For classification problems, <strong>stratified sampling</strong> is recommended for creating the folds</p>
+<ul>
+<li>Each response class should be represented with equal proportions in each of the K folds</li>
+</ul>
+<div id="cell-19" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> StratifiedKFold</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>skf <span class="op">=</span> StratifiedKFold(n_splits<span class="op">=</span><span class="dv">5</span>, shuffle<span class="op">=</span><span class="va">True</span>, random_state<span class="op">=</span><span class="dv">42</span>)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>scores <span class="op">=</span> cross_val_score(logit_model, X, y, cv<span class="op">=</span>skf, scoring<span class="op">=</span><span class="st">'accuracy'</span>)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>scores</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="9">
+<pre><code>array([0.83 , 0.84 , 0.875, 0.89 , 0.845])</code></pre>
+</div>
+</div>
+</section>
+<section id="use-leave-one-out-loo-cross-validation" class="level5" data-number="11.3.1.2.3">
+<h5 data-number="11.3.1.2.3" class="anchored" data-anchor-id="use-leave-one-out-loo-cross-validation"><span class="header-section-number">11.3.1.2.3</span> Use Leave-One-Out (LOO) Cross-Validation</h5>
+<p>If you don’t have much data, so any split from the full set to the training and validation set is going to result in really very few observations on which you can train. Leave-on-out cross validation (<code>LOOCV</code>) that might work better for cross-validation. Say you have 16 observations. Train on 15 and validate on the other one. Repeat this until you have trained on every set of 15 with the 16th sample left out.</p>
+<div id="cell-21" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> LeaveOneOut</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>loo <span class="op">=</span> LeaveOneOut()</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>scores <span class="op">=</span> cross_val_score(logit_model, X, y, cv<span class="op">=</span>loo, scoring<span class="op">=</span><span class="st">'accuracy'</span>)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">len</span>(scores))</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>scores[:<span class="dv">10</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>1000</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="10">
+<pre><code>array([1., 1., 1., 1., 1., 1., 1., 1., 1., 1.])</code></pre>
+</div>
+</div>
+<p><strong>Types of Cross-Validation</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 19%">
+<col style="width: 49%">
+<col style="width: 31%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Description</th>
+<th>Use Case</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>k-Fold CV</strong></td>
+<td>Splits data into <code>k</code> folds, each used for training/testing</td>
+<td>Most common approach (e.g., <code>k=5</code> or <code>k=10</code>)</td>
+</tr>
+<tr class="even">
+<td><strong>Stratified k-Fold</strong></td>
+<td>Like k-Fold, but preserves class proportions</td>
+<td>Useful for imbalanced classification</td>
+</tr>
+<tr class="odd">
+<td><strong>Leave-One-Out (LOO-CV)</strong></td>
+<td>Uses <strong>each sample</strong> as a test set once</td>
+<td>For very small datasets</td>
+</tr>
+<tr class="even">
+<td><strong>Leave-P-Out (LPO-CV)</strong></td>
+<td>Leaves out <code>p</code> samples for testing in each iteration</td>
+<td>Computationally expensive</td>
+</tr>
+<tr class="odd">
+<td><strong>Time Series CV</strong></td>
+<td>Ensures training data precedes test data (rolling windows)</td>
+<td>Time-series forecasting problems</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="changing-the-scoring-metric-in-cross_val_score" class="level4" data-number="11.3.1.3">
+<h4 data-number="11.3.1.3" class="anchored" data-anchor-id="changing-the-scoring-metric-in-cross_val_score"><span class="header-section-number">11.3.1.3</span> Changing the Scoring Metric in <code>cross_val_score</code></h4>
+<p>we can specify a different evaluation metric using the <code>scoring</code> parameter. Scikit-Learn provides various built-in metrics, including <strong>F1-score</strong>, precision, recall, and more.</p>
+<p>You can specify different metrics based on the type of model:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 29%">
+<col style="width: 48%">
+<col style="width: 22%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Task Type</th>
+<th>Metric Name (for <code>scoring</code>)</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Classification</strong></td>
+<td><code>'accuracy'</code></td>
+<td>Default, ratio of correct predictions</td>
+</tr>
+<tr class="even">
+<td><strong>Classification</strong></td>
+<td><code>'precision'</code>, <code>'recall'</code></td>
+<td>Measure of correctness for positive class</td>
+</tr>
+<tr class="odd">
+<td><strong>Classification</strong></td>
+<td><code>'f1'</code>, <code>'f1_macro'</code></td>
+<td>Harmonic mean of precision &amp; recall</td>
+</tr>
+<tr class="even">
+<td><strong>Regression</strong></td>
+<td><code>'neg_mean_squared_error'</code></td>
+<td>MSE (lower is better)</td>
+</tr>
+<tr class="odd">
+<td><strong>Regression</strong></td>
+<td><code>'r2'</code></td>
+<td>Default, measures variance explained</td>
+</tr>
+</tbody>
+</table>
+<p>You can refer to the scikit-learn <a href="https://scikit-learn.org/stable/modules/model_evaluation.html">documentation</a>. If a built-in metric doesn’t fit your needs, you can define a custom scoring function</p>
+<p>For classification problems, especially imbalanced datasets, <strong>F1-score</strong> is a better metric than accuracy as it considers both <strong>precision and recall</strong>. Let’s use it as our metric next</p>
+<div id="cell-24" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># create a KFold object with 5 splits </span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>folds <span class="op">=</span> KFold(n_splits <span class="op">=</span> <span class="dv">5</span>, shuffle <span class="op">=</span> <span class="va">True</span>, random_state <span class="op">=</span> <span class="dv">100</span>)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>scores <span class="op">=</span> cross_val_score(logit_model, X, y, cv<span class="op">=</span>folds, scoring<span class="op">=</span> <span class="st">"f1"</span>)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>scores </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="11">
+<pre><code>array([0.875     , 0.81632653, 0.88151659, 0.87958115, 0.85869565])</code></pre>
+</div>
+</div>
+</section>
+</section>
+<section id="cross_validate-in-scikit-learn" class="level3" data-number="11.3.2">
+<h3 data-number="11.3.2" class="anchored" data-anchor-id="cross_validate-in-scikit-learn"><span class="header-section-number">11.3.2</span> <code>cross_validate</code> in Scikit-Learn</h3>
+<p>The <code>cross_validate</code> function provides a <strong>more comprehensive evaluation</strong> of a model compared to <code>cross_val_score</code>.</p>
+<p>Its Key Feature includes:</p>
+<ul>
+<li>Allows <strong>multiple evaluation metrics</strong> to be specified at once.</li>
+<li>Returns a <strong>detailed dictionary</strong> containing:
+<ul>
+<li><strong>Training scores</strong> and <strong>test scores</strong> across different folds.</li>
+<li><strong>Fit times</strong> (time taken to train the model for each fold).</li>
+<li><strong>Score times</strong> (time taken to evaluate the model for each fold).</li>
+</ul></li>
+<li>Useful for:
+<ul>
+<li><strong>Analyzing training/testing time variability</strong> across folds.</li>
+<li><strong>Comparing multiple performance metrics simultaneously</strong> to get a more complete picture of model performance.</li>
+</ul></li>
+</ul>
+<p>This function is ideal when you need <strong>deeper insights</strong> into how your model behaves across different folds, beyond just performance scores.</p>
+<div id="cell-26" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> cross_validate</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>scores <span class="op">=</span> cross_validate(logit_model, X, y, scoring<span class="op">=</span><span class="st">"accuracy"</span>, return_train_score<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a> </span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>df_scores <span class="op">=</span> pd.DataFrame(scores)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>df_scores</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="12">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">fit_time</th>
+<th data-quarto-table-cell-role="th">score_time</th>
+<th data-quarto-table-cell-role="th">test_score</th>
+<th data-quarto-table-cell-role="th">train_score</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">0</th>
+<td>0.010364</td>
+<td>0.001024</td>
+<td>0.870</td>
+<td>0.86125</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">1</th>
+<td>0.010458</td>
+<td>0.001001</td>
+<td>0.855</td>
+<td>0.86750</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">2</th>
+<td>0.006013</td>
+<td>0.000000</td>
+<td>0.850</td>
+<td>0.87375</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">3</th>
+<td>0.006992</td>
+<td>0.001997</td>
+<td>0.830</td>
+<td>0.87000</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">4</th>
+<td>0.009010</td>
+<td>0.001013</td>
+<td>0.875</td>
+<td>0.85750</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p>Let’s use multiple metrics</p>
+<div id="cell-28" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Define scoring metrics explicitly for multiclass</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>scoring <span class="op">=</span> [<span class="st">'accuracy'</span>, <span class="st">'recall'</span>, <span class="st">'precision'</span>, <span class="st">'f1'</span>, <span class="st">'roc_auc'</span>]</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Perform cross-validation</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>scores <span class="op">=</span> cross_validate(logit_model, X, y, scoring<span class="op">=</span>scoring, return_train_score<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Convert to DataFrame for better readability</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>df_scores <span class="op">=</span> pd.DataFrame(scores)</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>df_scores</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="13">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">fit_time</th>
+<th data-quarto-table-cell-role="th">score_time</th>
+<th data-quarto-table-cell-role="th">test_accuracy</th>
+<th data-quarto-table-cell-role="th">train_accuracy</th>
+<th data-quarto-table-cell-role="th">test_recall</th>
+<th data-quarto-table-cell-role="th">train_recall</th>
+<th data-quarto-table-cell-role="th">test_precision</th>
+<th data-quarto-table-cell-role="th">train_precision</th>
+<th data-quarto-table-cell-role="th">test_f1</th>
+<th data-quarto-table-cell-role="th">train_f1</th>
+<th data-quarto-table-cell-role="th">test_roc_auc</th>
+<th data-quarto-table-cell-role="th">train_roc_auc</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">0</th>
+<td>0.012000</td>
+<td>0.010010</td>
+<td>0.870</td>
+<td>0.86125</td>
+<td>0.868687</td>
+<td>0.852500</td>
+<td>0.868687</td>
+<td>0.867684</td>
+<td>0.868687</td>
+<td>0.860025</td>
+<td>0.941394</td>
+<td>0.931588</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">1</th>
+<td>0.006722</td>
+<td>0.007011</td>
+<td>0.855</td>
+<td>0.86750</td>
+<td>0.810000</td>
+<td>0.862155</td>
+<td>0.890110</td>
+<td>0.870886</td>
+<td>0.848168</td>
+<td>0.866499</td>
+<td>0.944400</td>
+<td>0.931368</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">2</th>
+<td>0.009441</td>
+<td>0.009147</td>
+<td>0.850</td>
+<td>0.87375</td>
+<td>0.840000</td>
+<td>0.867168</td>
+<td>0.857143</td>
+<td>0.878173</td>
+<td>0.848485</td>
+<td>0.872636</td>
+<td>0.926300</td>
+<td>0.936212</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">3</th>
+<td>0.007965</td>
+<td>0.011013</td>
+<td>0.830</td>
+<td>0.87000</td>
+<td>0.840000</td>
+<td>0.862155</td>
+<td>0.823529</td>
+<td>0.875318</td>
+<td>0.831683</td>
+<td>0.868687</td>
+<td>0.905200</td>
+<td>0.940987</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">4</th>
+<td>0.010933</td>
+<td>0.006386</td>
+<td>0.875</td>
+<td>0.85750</td>
+<td>0.890000</td>
+<td>0.847118</td>
+<td>0.864078</td>
+<td>0.864450</td>
+<td>0.876847</td>
+<td>0.855696</td>
+<td>0.940200</td>
+<td>0.932781</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</section>
+<section id="cross_val_predict-in-sklearn" class="level3" data-number="11.3.3">
+<h3 data-number="11.3.3" class="anchored" data-anchor-id="cross_val_predict-in-sklearn"><span class="header-section-number">11.3.3</span> <code>cross_val_predict</code> in sklearn</h3>
+<p><code>cross_val_predict</code> is a function in Scikit-Learn that performs cross-validation but instead of returning evaluation scores, it returns predicted values for each instance in the dataset as if they were unseen.</p>
+<section id="process" class="level4" data-number="11.3.3.1">
+<h4 data-number="11.3.3.1" class="anchored" data-anchor-id="process"><span class="header-section-number">11.3.3.1</span> <strong>Process:</strong></h4>
+<ol type="1">
+<li>The dataset is split into <strong>k folds</strong>.</li>
+<li>The model is trained on <strong>k-1 folds</strong>.</li>
+<li>Predictions are made on the <strong>remaining fold</strong>.</li>
+<li>This process repeats <strong>until every instance has been predicted once</strong>, ensuring that each prediction is made on unseen data.</li>
+</ol>
+<p>This approach <strong>mimics real-world predictions</strong>, making it useful for evaluating model performance with <strong>classification reports, confusion matrices, and ROC curves</strong>.</p>
+<div id="cell-30" class="cell" data-execution_count="14">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.model_selection <span class="im">import</span> cross_val_predict</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="co"># output the predicted probabilities</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>y_pred_prob <span class="op">=</span> cross_val_predict(logit_model, X, y, cv<span class="op">=</span><span class="dv">5</span>, method<span class="op">=</span><span class="st">'predict_proba'</span>)[:,<span class="dv">1</span>]</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(y_pred_prob.shape)</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(y_pred_prob[:<span class="dv">10</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>(1000,)
+[0.04211674 0.97024937 0.96688462 0.01087727 0.65634726 0.02306063
+ 0.14247751 0.92610262 0.8783967  0.2408313 ]</code></pre>
+</div>
+</div>
+</section>
+</section>
+<section id="key-differences-between-cross_val_score-cross_validate-and-cross_val_predict" class="level3" data-number="11.3.4">
+<h3 data-number="11.3.4" class="anchored" data-anchor-id="key-differences-between-cross_val_score-cross_validate-and-cross_val_predict"><span class="header-section-number">11.3.4</span> Key Differences Between <code>cross_val_score</code>, <code>cross_validate</code>, and <code>cross_val_predict</code></h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 17%">
+<col style="width: 21%">
+<col style="width: 21%">
+<col style="width: 7%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Function</th>
+<th>Returns</th>
+<th>Requires <code>scoring</code>?</th>
+<th>Supports Multiple Metrics?</th>
+<th>Can Return Train Scores?</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>cross_val_score</code></td>
+<td>Array of scores</td>
+<td>❌ No (defaults to accuracy for classification)</td>
+<td>❌ No</td>
+<td>❌ No</td>
+<td>Evaluates model performance using cross-validation</td>
+</tr>
+<tr class="even">
+<td><code>cross_validate</code></td>
+<td>Dictionary</td>
+<td>✅ Yes (must specify)</td>
+<td>✅ Yes (<code>scoring={'accuracy', 'precision'}</code>)</td>
+<td>✅ Yes (<code>return_train_score=True</code>)</td>
+<td>Provides detailed evaluation metrics, including training times</td>
+</tr>
+<tr class="odd">
+<td><code>cross_val_predict</code></td>
+<td>Array of predictions</td>
+<td>❌ No (uses <code>predict</code> or <code>predict_proba</code>)</td>
+<td>❌ No</td>
+<td>❌ No</td>
+<td>Generates out-of-sample predictions for each instance</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="advantages-and-disadvantages-of-cross-validation" class="level3" data-number="11.3.5">
+<h3 data-number="11.3.5" class="anchored" data-anchor-id="advantages-and-disadvantages-of-cross-validation"><span class="header-section-number">11.3.5</span> Advantages and Disadvantages of Cross-Validation</h3>
+<section id="advantages" class="level4" data-number="11.3.5.1">
+<h4 data-number="11.3.5.1" class="anchored" data-anchor-id="advantages"><span class="header-section-number">11.3.5.1</span> Advantages:</h4>
+<ul>
+<li><strong>Reduces Variance</strong>: By averaging results over multiple folds, cross-validation provides a more stable estimate of model performance.<br>
+</li>
+<li><strong>Better Use of Data</strong>: Every observation gets a chance to be in both the training and testing sets, improving data efficiency.<br>
+</li>
+<li><strong>More Reliable Performance Metrics</strong>: The results are less dependent on a single random split, making the evaluation more robust.</li>
+</ul>
+</section>
+<section id="disadvantages-compared-to-train-test-split" class="level4" data-number="11.3.5.2">
+<h4 data-number="11.3.5.2" class="anchored" data-anchor-id="disadvantages-compared-to-train-test-split"><span class="header-section-number">11.3.5.2</span> Disadvantages Compared to Train-Test Split:</h4>
+<ul>
+<li><strong>Higher Computational Cost</strong>: Instead of training the model once (as in a train-test split), cross-validation requires training the model <strong>k times</strong>, making it computationally expensive for large datasets.<br>
+</li>
+<li><strong>Potential Overfitting to Small Data</strong>: If <code>k</code> is too large (e.g., Leave-One-Out Cross-Validation), it can lead to high variance and make the model too sensitive to small changes in data.<br>
+</li>
+<li><strong>Choosing <code>k</code></strong>: Typically, <strong><code>k=5</code> or <code>k=10</code></strong> is recommended as a balance between bias and variance.</li>
+</ul>
+<p>Cross-validation is <strong>preferable</strong> for small-to-moderate datasets where stable performance estimates are important, while a simple <strong>train-test split</strong> is often sufficient for large datasets when computational efficiency is a priority.</p>
+</section>
+</section>
+</section>
+<section id="applications-of-cross-validation" class="level2" data-number="11.4">
+<h2 data-number="11.4" class="anchored" data-anchor-id="applications-of-cross-validation"><span class="header-section-number">11.4</span> Applications of Cross-Validation</h2>
+<p>Cross-validation is a powerful technique that can be used for:</p>
+<ul>
+<li><strong>Model Performance Evaluation</strong>: Provides a more reliable estimate of how well a model generalizes to unseen data.</li>
+<li><strong>Hyperparameter Tuning</strong>: Helps find the optimal model parameters by evaluating different configurations.<br>
+</li>
+<li><strong>Model Selection</strong>: Compares multiple models to choose the one that performs best across different folds.<br>
+</li>
+<li><strong>Feature Selection</strong>: Assesses the impact of different feature subsets on model performance.</li>
+</ul>
+<p>In this notebook, we demonstrate these concepts through a practical example of <strong>using cross-validation to find the optimal polynomial degree</strong> in polynomial regression.</p>
+<section id="example-finding-the-optimal-degree-in-polynomial-regression" class="level3" data-number="11.4.1">
+<h3 data-number="11.4.1" class="anchored" data-anchor-id="example-finding-the-optimal-degree-in-polynomial-regression"><span class="header-section-number">11.4.1</span> Example: Finding the Optimal Degree in Polynomial Regression</h3>
+<section id="background-polynomial-regression" class="level4" data-number="11.4.1.1">
+<h4 data-number="11.4.1.1" class="anchored" data-anchor-id="background-polynomial-regression"><span class="header-section-number">11.4.1.1</span> Background: Polynomial Regression</h4>
+<p>You already know simple linear regression:</p>
+<p><span class="math inline">\(y = \beta_0 + \beta_1 x_1\)</span></p>
+<p>In polynomial regression of degree <span class="math inline">\(n\)</span>, we fit a curve of the form:</p>
+<p><span class="math inline">\(y = \beta_0 + \beta_1 x_1 + \beta_2x_1^2 + \beta_3x_1^3 ... + \beta_nx_1^n\)</span></p>
+<p>In the experiment below, we fit polynomial models of varying degrees on simulated data to analyze their performance.<br>
+We build a <strong>linear regression model</strong> and use <strong>cross-validation</strong> to tune the polynomial degree (<code>p</code>).</p>
+<p>By selecting the optimal degree, we aim to <strong>balance the trade-off between underfitting and overfitting</strong>, ensuring the model generalizes well to unseen data.</p>
+<p>Specifically, we Will Cover:</p>
+<ul>
+<li><strong>Using <code>cross_val_score</code></strong> for hyperparameter tuning to evaluate model performance across folds.<br>
+</li>
+<li><strong>Using <code>cross_validate</code></strong> to obtain detailed metrics, including training scores and fit times.<br>
+</li>
+<li><strong>Applying <code>GridSearchCV</code></strong> to systematically search for the optimal polynomial degree.</li>
+</ul>
+</section>
+<section id="finding-the-optimal-degree-with-cross_val_score" class="level4" data-number="11.4.1.2">
+<h4 data-number="11.4.1.2" class="anchored" data-anchor-id="finding-the-optimal-degree-with-cross_val_score"><span class="header-section-number">11.4.1.2</span> Finding the Optimal Degree with <strong>cross_val_score</strong></h4>
+<section id="step-1-lets-begin-by-importing-the-required-libraries." class="level5" data-number="11.4.1.2.1">
+<h5 data-number="11.4.1.2.1" class="anchored" data-anchor-id="step-1-lets-begin-by-importing-the-required-libraries."><span class="header-section-number">11.4.1.2.1</span> Step 1: Let’s begin by importing the required libraries.</h5>
+<div id="cell-34" class="cell" data-execution_count="15">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.linear_model <span class="im">import</span> LinearRegression</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> mean_squared_error, r2_score</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.pipeline <span class="im">import</span> make_pipeline</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.compose <span class="im">import</span> ColumnTransformer</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.preprocessing <span class="im">import</span> StandardScaler, PolynomialFeatures, OneHotEncoder</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="step-2-lets-generate-input-data" class="level5" data-number="11.4.1.2.2">
+<h5 data-number="11.4.1.2.2" class="anchored" data-anchor-id="step-2-lets-generate-input-data"><span class="header-section-number">11.4.1.2.2</span> Step 2: Let’s generate input data</h5>
+<div id="cell-36" class="cell" data-execution_count="16">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Simulate input data</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="co">#Define input array with angles from 60deg to 300deg converted to radians</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.array([i<span class="op">*</span>np.pi<span class="op">/</span><span class="dv">180</span> <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">360</span>)])</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>np.random.seed(<span class="dv">10</span>)  <span class="co">#Setting seed for reproducibility</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> np.sin(x) <span class="op">+</span> np.random.normal(<span class="dv">0</span>,<span class="fl">0.15</span>,<span class="bu">len</span>(x))</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> pd.DataFrame(np.column_stack([x,y]),columns<span class="op">=</span>[<span class="st">'x'</span>,<span class="st">'y'</span>])</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>plt.plot(data[<span class="st">'x'</span>],data[<span class="st">'y'</span>],<span class="st">'.'</span>)<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="cross_validation_files/figure-html/cell-17-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="step-3-train-test-split" class="level5" data-number="11.4.1.2.3">
+<h5 data-number="11.4.1.2.3" class="anchored" data-anchor-id="step-3-train-test-split"><span class="header-section-number">11.4.1.2.3</span> Step 3: Train-Test Split</h5>
+<div id="cell-38" class="cell" data-execution_count="17">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Split the data</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> data[<span class="st">'x'</span>].values.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>)</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> data[<span class="st">'y'</span>].values</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a><span class="co"># train test split</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>X_train, X_test, y_train, y_test <span class="op">=</span> train_test_split(X, y, test_size<span class="op">=</span><span class="fl">0.2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="step-4-using-cross_val_score-to-tune-the-p-in-polynomialfeatures" class="level5" data-number="11.4.1.2.4">
+<h5 data-number="11.4.1.2.4" class="anchored" data-anchor-id="step-4-using-cross_val_score-to-tune-the-p-in-polynomialfeatures"><span class="header-section-number">11.4.1.2.4</span> Step 4: Using <code>cross_val_score</code> to tune the <em><code>p</code></em> in polynomialFeatures</h5>
+<p>In sklearn, polynomial features can be generated using the <code>PolynomialFeatures</code> class. Also, to perform <code>LinearRegression</code> and <code>PolynomialFeatures</code> in tandem, we will use the module <code>sklearn_pipeline</code> - it basically creates the features and feeds the output to the model (in that sequence).</p>
+<div id="cell-40" class="cell" data-execution_count="18">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> cross_validation_score(X_train, y_train, max_degree<span class="op">=</span><span class="dv">10</span>, scoring<span class="op">=</span><span class="st">'r2'</span>):</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="co">    Perform cross-validation for polynomial regression models with different degrees.</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a><span class="co">    Parameters:</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a><span class="co">        X_train (array-like): Training feature data.</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="co">        y_train (array-like): Training target data.</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="co">        max_degree (int): Maximum polynomial degree to evaluate.</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a><span class="co">        scoring (str): Scoring metric ('r2' for R², 'rmse' for root mean squared error).</span></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a><span class="co">    Returns:</span></span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a><span class="co">        degrees (list): List of polynomial degrees evaluated.</span></span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a><span class="co">        scores_df (DataFrame): DataFrame of cross-validation scores across different degrees.</span></span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a>    degrees <span class="op">=</span> <span class="bu">range</span>(<span class="dv">1</span>, max_degree <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a>    cv_scores <span class="op">=</span> []</span>
+<span id="cb27-17"><a href="#cb27-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-18"><a href="#cb27-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> degree <span class="kw">in</span> degrees:</span>
+<span id="cb27-19"><a href="#cb27-19" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Create polynomial regression model</span></span>
+<span id="cb27-20"><a href="#cb27-20" aria-hidden="true" tabindex="-1"></a>        model <span class="op">=</span> make_pipeline(</span>
+<span id="cb27-21"><a href="#cb27-21" aria-hidden="true" tabindex="-1"></a>            PolynomialFeatures(degree),</span>
+<span id="cb27-22"><a href="#cb27-22" aria-hidden="true" tabindex="-1"></a>            LinearRegression()</span>
+<span id="cb27-23"><a href="#cb27-23" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb27-24"><a href="#cb27-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-25"><a href="#cb27-25" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Compute cross-validation scores</span></span>
+<span id="cb27-26"><a href="#cb27-26" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> scoring <span class="op">==</span> <span class="st">'rmse'</span>:</span>
+<span id="cb27-27"><a href="#cb27-27" aria-hidden="true" tabindex="-1"></a>            raw_scores <span class="op">=</span> cross_val_score(model, X_train, y_train, cv<span class="op">=</span><span class="dv">5</span>, scoring<span class="op">=</span><span class="st">'neg_mean_squared_error'</span>)</span>
+<span id="cb27-28"><a href="#cb27-28" aria-hidden="true" tabindex="-1"></a>            cv_score <span class="op">=</span> np.sqrt(<span class="op">-</span>raw_scores)  <span class="co"># Convert negative MSE to RMSE</span></span>
+<span id="cb27-29"><a href="#cb27-29" aria-hidden="true" tabindex="-1"></a>            score_label <span class="op">=</span> <span class="st">"RMSE (lower is better)"</span></span>
+<span id="cb27-30"><a href="#cb27-30" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:  <span class="co"># Default to R²</span></span>
+<span id="cb27-31"><a href="#cb27-31" aria-hidden="true" tabindex="-1"></a>            cv_score <span class="op">=</span> cross_val_score(model, X_train, y_train, cv<span class="op">=</span><span class="dv">5</span>, scoring<span class="op">=</span><span class="st">'r2'</span>)</span>
+<span id="cb27-32"><a href="#cb27-32" aria-hidden="true" tabindex="-1"></a>            score_label <span class="op">=</span> <span class="st">"R² (higher is better)"</span></span>
+<span id="cb27-33"><a href="#cb27-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-34"><a href="#cb27-34" aria-hidden="true" tabindex="-1"></a>        cv_scores.append(cv_score)</span>
+<span id="cb27-35"><a href="#cb27-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-36"><a href="#cb27-36" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Convert scores to a DataFrame</span></span>
+<span id="cb27-37"><a href="#cb27-37" aria-hidden="true" tabindex="-1"></a>    scores_df <span class="op">=</span> pd.DataFrame(np.array(cv_scores), index<span class="op">=</span>degrees, columns<span class="op">=</span>[<span class="ss">f'Fold </span><span class="sc">{</span>i<span class="op">+</span><span class="dv">1</span><span class="sc">}</span><span class="ss">'</span> <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(cv_scores[<span class="dv">0</span>].shape[<span class="dv">0</span>])])</span>
+<span id="cb27-38"><a href="#cb27-38" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb27-39"><a href="#cb27-39" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Cross-validation scores (</span><span class="sc">{</span>score_label<span class="sc">}</span><span class="ss">):"</span>)</span>
+<span id="cb27-40"><a href="#cb27-40" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> degrees, scores_df</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-41" class="cell" data-execution_count="19">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Example Usage:</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>scoring_metric <span class="op">=</span> <span class="st">'rmse'</span>  <span class="co"># Change to 'r2' if needed</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>degrees, scores <span class="op">=</span> cross_validation_score(X_train, y_train, scoring<span class="op">=</span><span class="st">"rmse"</span>)</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Print the formatted score matrix</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(scores)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Cross-validation scores (RMSE (lower is better)):
+      Fold 1    Fold 2    Fold 3    Fold 4    Fold 5
+1   0.500794  0.456810  0.472232  0.484231  0.461889
+2   0.500255  0.455897  0.475378  0.485450  0.461456
+3   0.164968  0.158555  0.156423  0.152829  0.161931
+4   0.165521  0.158619  0.156413  0.153359  0.162379
+5   0.145887  0.138576  0.143649  0.141445  0.152968
+6   0.145995  0.139056  0.143390  0.144567  0.153870
+7   0.151113  0.138186  0.144122  0.144211  0.153438
+8   0.150406  0.137350  0.143297  0.146944  0.154557
+9   0.151095  0.138084  0.143219  0.146828  0.154599
+10  0.152122  0.139420  0.145089  0.147192  0.154581</code></pre>
+</div>
+</div>
+<div id="cell-42" class="cell" data-execution_count="20">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co"># take mean of each row and add it as the last column of the scores dataframe</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>scores[<span class="st">'mean'</span>] <span class="op">=</span> scores.mean(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(scores)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>      Fold 1    Fold 2    Fold 3    Fold 4    Fold 5      mean
+1   0.500794  0.456810  0.472232  0.484231  0.461889  0.475191
+2   0.500255  0.455897  0.475378  0.485450  0.461456  0.475687
+3   0.164968  0.158555  0.156423  0.152829  0.161931  0.158941
+4   0.165521  0.158619  0.156413  0.153359  0.162379  0.159258
+5   0.145887  0.138576  0.143649  0.141445  0.152968  0.144505
+6   0.145995  0.139056  0.143390  0.144567  0.153870  0.145376
+7   0.151113  0.138186  0.144122  0.144211  0.153438  0.146214
+8   0.150406  0.137350  0.143297  0.146944  0.154557  0.146511
+9   0.151095  0.138084  0.143219  0.146828  0.154599  0.146765
+10  0.152122  0.139420  0.145089  0.147192  0.154581  0.147681</code></pre>
+</div>
+</div>
+<div id="cell-43" class="cell" data-execution_count="21">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co"># plot the mean scores for each degree</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>plt.figure(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>plt.plot(degrees, scores[<span class="st">'mean'</span>], <span class="st">'o-'</span>, label<span class="op">=</span><span class="st">'Cross-validation RMSE'</span>)</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">'Degree'</span>)</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>plt.ylabel(<span class="st">'Mean CV Score'</span>)</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>plt.title(<span class="st">'Polynomial Degree vs. Mean CV RMSE'</span>)</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>plt.grid(<span class="va">True</span>)</span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>plt.legend()<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="cross_validation_files/figure-html/cell-22-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<div id="cell-44" class="cell" data-execution_count="22">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Find optimal degree based on the mean cross-validation scores</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>optimal_degree <span class="op">=</span> scores[<span class="st">'mean'</span>].idxmin()</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f'Optimal polynomial degree: </span><span class="sc">{</span>optimal_degree<span class="sc">}</span><span class="ss">'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Optimal polynomial degree: 5</code></pre>
+</div>
+</div>
+<div id="cell-45" class="cell" data-execution_count="23">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co"># use r2 as performance metric, note that r2 is default metric in the function defination</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>degrees, scores <span class="op">=</span> cross_validation_score(X_train, y_train)</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Print the formatted score matrix</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(scores)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Cross-validation scores (R² (higher is better)):
+      Fold 1    Fold 2    Fold 3    Fold 4    Fold 5
+1   0.474906  0.587650  0.567349  0.584471  0.590389
+2   0.476036  0.589297  0.561564  0.582378  0.591156
+3   0.943020  0.950323  0.952529  0.958609  0.949655
+4   0.942638  0.950283  0.952535  0.958321  0.949376
+5   0.955439  0.962054  0.959965  0.964546  0.955074
+6   0.955373  0.961790  0.960110  0.962963  0.954543
+7   0.952190  0.962267  0.959701  0.963145  0.954797
+8   0.952636  0.962722  0.960162  0.961735  0.954136
+9   0.952201  0.962322  0.960205  0.961795  0.954111
+10  0.951549  0.961590  0.959159  0.961606  0.954121</code></pre>
+</div>
+</div>
+<div id="cell-46" class="cell" data-execution_count="24">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co"># take mean of each row and add it as the last column of the scores dataframe</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>scores[<span class="st">'mean'</span>] <span class="op">=</span> scores.mean(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(scores)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>      Fold 1    Fold 2    Fold 3    Fold 4    Fold 5      mean
+1   0.474906  0.587650  0.567349  0.584471  0.590389  0.560953
+2   0.476036  0.589297  0.561564  0.582378  0.591156  0.560086
+3   0.943020  0.950323  0.952529  0.958609  0.949655  0.950827
+4   0.942638  0.950283  0.952535  0.958321  0.949376  0.950631
+5   0.955439  0.962054  0.959965  0.964546  0.955074  0.959416
+6   0.955373  0.961790  0.960110  0.962963  0.954543  0.958956
+7   0.952190  0.962267  0.959701  0.963145  0.954797  0.958420
+8   0.952636  0.962722  0.960162  0.961735  0.954136  0.958278
+9   0.952201  0.962322  0.960205  0.961795  0.954111  0.958127
+10  0.951549  0.961590  0.959159  0.961606  0.954121  0.957605</code></pre>
+</div>
+</div>
+<div id="cell-47" class="cell" data-execution_count="25">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># plot the mean scores for each degree</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>plt.figure(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>plt.plot(degrees, scores[<span class="st">'mean'</span>], <span class="st">'o-'</span>, label<span class="op">=</span><span class="st">'Cross-validation R²'</span>)</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">'Degree'</span>)</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>plt.ylabel(<span class="st">'Mean CV Score'</span>)</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>plt.title(<span class="st">'Polynomial Degree vs. Mean CV Score'</span>)</span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>plt.grid(<span class="va">True</span>)</span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>plt.legend()<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="cross_validation_files/figure-html/cell-26-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<div id="cell-48" class="cell" data-execution_count="26">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Find optimal degree based on the mean cross-validation scores</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>optimal_degree <span class="op">=</span> scores[<span class="st">'mean'</span>].idxmax()</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f'Optimal polynomial degree: </span><span class="sc">{</span>optimal_degree<span class="sc">}</span><span class="ss">'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Optimal polynomial degree: 5</code></pre>
+</div>
+</div>
+</section>
+<section id="step-5-fitting-the-final-model-with-the-optimal-polynomial-degree" class="level5" data-number="11.4.1.2.5">
+<h5 data-number="11.4.1.2.5" class="anchored" data-anchor-id="step-5-fitting-the-final-model-with-the-optimal-polynomial-degree"><span class="header-section-number">11.4.1.2.5</span> Step 5: Fitting the Final Model with the Optimal Polynomial Degree</h5>
+<p>After determining the <strong>optimal polynomial degree (<code>p=5</code>)</strong> using cross-validation, we now <strong>refit the model</strong> on the entire training dataset.<br>
+This ensures that the model fully utilizes all available training data for the best possible fit.</p>
+<p><strong>Steps:</strong> 1. <strong>Build the final model</strong> using a polynomial transformation with the optimal degree (<code>p=5</code>). 2. <strong>Train the model</strong> on the full training dataset. 3. <strong>Generate predictions</strong> and visualize how well the polynomial regression fits the data.</p>
+<p>The plot below shows the <strong>final polynomial regression fit</strong>, highlighting how the model captures patterns in the dataset.</p>
+<div id="cell-50" class="cell" data-execution_count="27">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Fit final model with optimal degree</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>final_model <span class="op">=</span> make_pipeline(</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>    PolynomialFeatures(optimal_degree),</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>    LinearRegression()</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>final_model.fit(X_train, y_train)</span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot final model predictions</span></span>
+<span id="cb42-9"><a href="#cb42-9" aria-hidden="true" tabindex="-1"></a>plt.figure(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
+<span id="cb42-10"><a href="#cb42-10" aria-hidden="true" tabindex="-1"></a>X_sorted <span class="op">=</span> np.sort(X)</span>
+<span id="cb42-11"><a href="#cb42-11" aria-hidden="true" tabindex="-1"></a>y_pred <span class="op">=</span> final_model.predict(X_sorted)</span>
+<span id="cb42-12"><a href="#cb42-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-13"><a href="#cb42-13" aria-hidden="true" tabindex="-1"></a>plt.scatter(X, y, color<span class="op">=</span><span class="st">'blue'</span>, alpha<span class="op">=</span><span class="fl">0.5</span>, label<span class="op">=</span><span class="st">'Data points'</span>)</span>
+<span id="cb42-14"><a href="#cb42-14" aria-hidden="true" tabindex="-1"></a>plt.plot(X_sorted, y_pred, color<span class="op">=</span><span class="st">'red'</span>, label<span class="op">=</span><span class="ss">f'Polynomial degree </span><span class="sc">{</span>optimal_degree<span class="sc">}</span><span class="ss">'</span>)</span>
+<span id="cb42-15"><a href="#cb42-15" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">'x'</span>)</span>
+<span id="cb42-16"><a href="#cb42-16" aria-hidden="true" tabindex="-1"></a>plt.ylabel(<span class="st">'y'</span>)</span>
+<span id="cb42-17"><a href="#cb42-17" aria-hidden="true" tabindex="-1"></a>plt.title(<span class="st">'Polynomial Regression Fit'</span>)</span>
+<span id="cb42-18"><a href="#cb42-18" aria-hidden="true" tabindex="-1"></a>plt.legend()</span>
+<span id="cb42-19"><a href="#cb42-19" aria-hidden="true" tabindex="-1"></a>plt.grid(<span class="va">True</span>)</span>
+<span id="cb42-20"><a href="#cb42-20" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="cross_validation_files/figure-html/cell-28-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="step-6-output-the-final-model-performance" class="level5" data-number="11.4.1.2.6">
+<h5 data-number="11.4.1.2.6" class="anchored" data-anchor-id="step-6-output-the-final-model-performance"><span class="header-section-number">11.4.1.2.6</span> Step 6: Output the final model performance</h5>
+<div id="cell-52" class="cell" data-execution_count="28">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Print final model performance metrics</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"</span><span class="ch">\n</span><span class="st">Final Model Performance:"</span>)</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Training R²: </span><span class="sc">{</span>final_model<span class="sc">.</span>score(X_train, y_train)<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Test R²: </span><span class="sc">{</span>final_model<span class="sc">.</span>score(X_test, y_test)<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Final Model Performance:
+Training R²: 0.9613
+Test R²: 0.9521</code></pre>
+</div>
+</div>
+</section>
+</section>
+</section>
+</section>
+<section id="summary" class="level2" data-number="11.5">
+<h2 data-number="11.5" class="anchored" data-anchor-id="summary"><span class="header-section-number">11.5</span> Summary</h2>
+<p>In this notebook, we explored the fundamentals of <strong>cross-validation</strong> as a robust technique for model evaluation:</p>
+<section id="key-takeaways" class="level3" data-number="11.5.1">
+<h3 data-number="11.5.1" class="anchored" data-anchor-id="key-takeaways"><span class="header-section-number">11.5.1</span> Key Takeaways:</h3>
+<ol type="1">
+<li><p><strong>Limitations of Train-Test Split</strong>: A single split can lead to high variance in performance estimates and doesn’t make efficient use of small datasets.</p></li>
+<li><p><strong>K-Fold Cross-Validation</strong>: Splits data into K folds, trains on K-1 folds, and tests on the remaining fold. This process repeats K times, providing a more stable performance estimate.</p></li>
+<li><p><strong>Cross-Validation Tools in Scikit-Learn</strong>:</p>
+<ul>
+<li><strong><code>cross_val_score</code></strong>: Simple function that returns performance scores across folds</li>
+<li><strong><code>cross_validate</code></strong>: Provides detailed metrics including fit times and multiple scoring metrics</li>
+<li><strong><code>cross_val_predict</code></strong>: Returns out-of-sample predictions for each instance</li>
+</ul></li>
+<li><p><strong>Different CV Strategies</strong>:</p>
+<ul>
+<li><strong>KFold</strong>: Standard approach for regression</li>
+<li><strong>StratifiedKFold</strong>: Maintains class proportions for classification</li>
+<li><strong>LeaveOneOut (LOO)</strong>: Uses each sample as a test set (for very small datasets)</li>
+</ul></li>
+<li><p><strong>Practical Application</strong>: We demonstrated using <code>cross_val_score</code> to find the optimal polynomial degree, balancing underfitting and overfitting.</p></li>
+</ol>
+</section>
+<section id="best-practices" class="level3" data-number="11.5.2">
+<h3 data-number="11.5.2" class="anchored" data-anchor-id="best-practices"><span class="header-section-number">11.5.2</span> Best Practices</h3>
+<p>When implementing cross-validation, keep these guidelines in mind:</p>
+<p>✅ <strong>Choose the right K</strong>: Typically <code>k=5</code> or <code>k=10</code> works well; larger K increases computation time<br>
+✅ <strong>Use stratification for classification</strong>: Ensures class balance across folds<br>
+✅ <strong>Always shuffle</strong>: Set <code>shuffle=True</code> to avoid order-dependent biases<br>
+✅ <strong>Set random_state</strong>: Ensures reproducibility of results<br>
+✅ <strong>Consider computational cost</strong>: Cross-validation trains K models instead of one</p>
+</section>
+<section id="whats-next" class="level3" data-number="11.5.3">
+<h3 data-number="11.5.3" class="anchored" data-anchor-id="whats-next"><span class="header-section-number">11.5.3</span> What’s Next</h3>
+<p>In this notebook, we learned the <strong>fundamentals of cross-validation</strong> and used <code>cross_val_score</code> to manually evaluate different polynomial degrees by writing a loop. While this approach works, it has limitations:</p>
+<ul>
+<li>Writing <strong>manual loops</strong> for hyperparameter tuning is tedious</li>
+<li>Testing <strong>multiple hyperparameters</strong> requires nested loops</li>
+<li>No <strong>built-in tracking</strong> of detailed results</li>
+<li>Difficult to <strong>parallelize</strong> for efficiency</li>
+</ul>
+<p>In the next notebook, <strong>“Hyperparameter Tuning with GridSearchCV”</strong>, we’ll learn:</p>
+<ol type="1">
+<li><strong>GridSearchCV</strong>: Automated exhaustive hyperparameter search</li>
+<li><strong>RandomizedSearchCV</strong>: Faster alternative for large parameter spaces</li>
+<li><strong>cross_validate</strong>: Evaluating models with multiple metrics simultaneously</li>
+<li><strong>Threshold tuning</strong>: Optimizing classification thresholds for better performance</li>
+</ol>
+<p>These automated tools will make hyperparameter tuning much more efficient and scalable!</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/lizhen0909\.github\.io\/stat303-2-sec20-coursebook\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./Regularization.html" class="pagination-link" aria-label="Regularization">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Regularization</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./cross_validation_gridsearch.html" class="pagination-link" aria-label="Automated Hyperparameter Tuning">
+        <span class="nav-page-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Automated Hyperparameter Tuning</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

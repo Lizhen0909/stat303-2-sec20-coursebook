@@ -1,0 +1,24 @@
+.DS_Store
+.quarto/
+**/.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+**/*.quarto_ipynb
+
+# Answer keys and solutions never go in this public repository.
+*solution*
+*Solution*
+*answer*key*
+*Answer*Key*
+
+# Plots that Regularization.ipynb saves when its code is re-run.
+/test*.png
+
+# Stray standalone Quarto renders in the repo root (the book renders into docs/).
+/*.html
+/*_files/
+
+/.quarto/
